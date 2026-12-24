@@ -144,7 +144,7 @@
     found))
 
 (defun slashtype-normalize-snippets (raw)
-  "Normalize RAW sequence of snippet alists, deduplicating by lowercase keyword."
+  "Normalize RAW snippet alists, deduplicating by lowercase keyword."
   (let ((seen (make-hash-table :test #'equal))
         (out nil))
     (dolist (item (if (vectorp raw) (append raw nil) raw))
@@ -179,7 +179,7 @@ or nil when no valid `/keyword' ends the string."
           (list kw start (length line-before)))))))
 
 (defun slashtype-find-snippet (snippets keyword)
-  "Find snippet matching KEYWORD in SNIPPETS (exact match, then case-insensitive)."
+  "Find snippet matching KEYWORD in SNIPPETS (exact, then case-insensitive)."
   (when (stringp keyword)
     (let ((lower (downcase keyword))
           (exact nil)
@@ -194,9 +194,9 @@ or nil when no valid `/keyword' ends the string."
       (or exact fallback))))
 
 (defun slashtype-expand-with-cursor (body &optional vars)
-  "Expand placeholders in BODY using plist VARS and return (TEXT . CURSOR-OFFSET).
-VARS may include :date, :time, :datetime, :clipboard, :selection, and :filename.
-CURSOR-OFFSET is the 0-based character index inside TEXT where point should land."
+  "Expand placeholders in BODY using VARS and return (TEXT . CURSOR-OFFSET).
+VARS may include :date, :time, :datetime, :clipboard, :selection, :filename.
+CURSOR-OFFSET is the 0-based index in TEXT where point should land."
   (let* ((date-str (or (plist-get vars :date) (format-time-string "%Y-%m-%d")))
          (time-str (or (plist-get vars :time) (format-time-string "%H:%M")))
          (datetime-str (or (plist-get vars :datetime) (concat date-str " " time-str)))
@@ -246,7 +246,7 @@ CURSOR-OFFSET is the 0-based character index inside TEXT where point should land
     path))
 
 (defun slashtype--read-local-snippets ()
-  "Load snippets from `~/.slashtype/emacs-snippets.json' or fall back to defaults."
+  "Load snippets from `~/.slashtype/emacs-snippets.json' or return defaults."
   (let ((path (slashtype--snippets-path)))
     (or (when (file-readable-p path)
           (ignore-errors
@@ -383,7 +383,7 @@ If the buffer is read-only, copies expanded text to the kill ring instead."
 ;;;###autoload
 (defun slashtype-save (keyword body &optional title)
   "Save a snippet with KEYWORD, BODY, and optional TITLE.
-Saves to your connected Slashtype cloud library, or locally up to 20 free snippets."
+Saves to your connected Slashtype cloud library, or locally (20 free)."
   (interactive
    (let* ((initial (when (use-region-p)
                      (buffer-substring-no-properties (region-beginning) (region-end))))
@@ -489,7 +489,7 @@ permissions in `~/.slashtype/emacs-key'."
 ;;;###autoload
 (defun slashtype-capf ()
   "Completion-at-point function (`capf') for Slashtype `/keyword' snippets.
-Add to `completion-at-point-functions' for Corfu, Company, or built-in completion."
+Add to `completion-at-point-functions' for Corfu, Company, or built-in UI."
   (let* ((line-start (line-beginning-position))
          (before (buffer-substring-no-properties line-start (point)))
          (parsed (slashtype-parse-keyword-before-cursor before)))
