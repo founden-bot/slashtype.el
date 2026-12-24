@@ -1,0 +1,22 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  emacs-tests:
+    name: Real Headless Emacs ERT, Byte-Compile & Checkdoc
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Emacs
+        run: |
+          sudo apt-get update -y
+          sudo apt-get install -y emacs-nox
+          emacs --version | head -2
+      - name: Byte-compile with warnings as errors
+        run: emacs --batch -L . --eval "(setq byte-compile-error-on-warn t)" -f batch-byte-compile slashtype.el
+      - name: Run ERT unit & buffer integration tests
+        run: emacs --batch -L . -l ert -l slashtype-test.el -f ert-run-tests-batch-and-exit
