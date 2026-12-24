@@ -4,7 +4,7 @@
 
 ;; Author: Slashtype <hello@slashtype.co>
 ;; Maintainer: Slashtype <hello@slashtype.co>
-;; Version: 1.0.0
+;; Version: 1.0.1
 ;; Package-Requires: ((emacs "27.1"))
 ;; Keywords: abbrev, convenience, text
 ;; URL: https://github.com/founden-bot/slashtype.el
@@ -70,7 +70,7 @@
   :type 'directory
   :group 'slashtype)
 
-(defconst slashtype-version "1.0.0"
+(defconst slashtype-version "1.0.1"
   "Current version of `slashtype'.")
 
 (defconst slashtype-free-local-limit 20
@@ -153,7 +153,7 @@
                     (slashtype--alist-get-any item '(keyword "keyword" trigger "trigger" shortcut "shortcut"))))
                (body (slashtype-normalize-line-endings
                       (or (slashtype--alist-get-any item '(body "body" content "content" text "text")) "")))
-               (title (or (slashtype--alist-get-any item '(title "title")) kw)))
+               (title (or (slashtype--alist-get-any item '(name "name" title "title")) kw)))
           (when (and kw (not (string-empty-p body)))
             (let ((lower (downcase kw)))
               (unless (gethash lower seen)
@@ -402,10 +402,16 @@ Saves to your connected Slashtype cloud library, or locally (20 free)."
                    (title . ,(if (and (stringp title) (not (string-empty-p title))) title kw))
                    (body . ,clean-body))))
       (if key
-          (let* ((res (slashtype--http-request "POST" "/api/client/snippets" key item))
-                 (status (car res)))
+          (let* ((payload `((keyword . ,kw)
+                            (name . ,(if (and (stringp title) (not (string-empty-p title))) title kw))
+                            (text . ,clean-body)))
+                 (res (slashtype--http-request "POST" "/api/v1/snippets" key payload))
+                 (status (car res))
+                 (err-body (cdr res)))
             (unless (and (>= status 200) (< status 300))
-              (user-error "Slashtype cloud save failed (HTTP %s)" status)))
+              (user-error "Slashtype cloud save failed (HTTP %s): %s"
+                          status
+                          (or (and (listp err-body) (alist-get 'error err-body)) "request rejected"))))
         (when (and (not (slashtype-find-snippet snippets kw))
                    (>= (length snippets) slashtype-free-local-limit))
           (user-error "Free offline library holds %d snippets; run M-x slashtype-connect for unlimited synced snippets"
@@ -430,7 +436,7 @@ Saves to your connected Slashtype cloud library, or locally (20 free)."
     (unless key
       (user-error "Not connected. Run M-x slashtype-connect (create a key at %s/app/keys?app=emacs)"
                   slashtype-api-base))
-    (let* ((res (slashtype--http-request "GET" "/api/client/snippets" key))
+    (let* ((res (slashtype--http-request "GET" "/api/v1/snippets" key))
            (status (car res))
            (body (cdr res)))
       (unless (and (>= status 200) (< status 300))
@@ -452,7 +458,7 @@ permissions in `~/.slashtype/emacs-key'."
   (let ((trimmed (string-trim (or key ""))))
     (when (string-empty-p trimmed)
       (user-error "Key cannot be empty"))
-    (let* ((res (slashtype--http-request "GET" "/api/client/snippets" trimmed))
+    (let* ((res (slashtype--http-request "GET" "/api/v1/snippets" trimmed))
            (status (car res))
            (body (cdr res)))
       (unless (and (>= status 200) (< status 300))
