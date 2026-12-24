@@ -57,3 +57,5 @@ emacs --batch -L . -l ert -l slashtype-test.el -f ert-run-tests-batch-and-exit
 ## License
 
 MIT
+- **Obsidian (Desktop & Mobile):** [founden-bot/slashtype-obsidian](https://github.com/founden-bot/slashtype-obsidian) ([slashtype.co/obsidian](https://slashtype.co/obsidian))
+- **Logseq:** [founden-bot/slashtype-logseq](https://github.com/founden-bot/slashtype-logseq) ([slashtype.co/logseq](https://slashtype.co/logseq))
